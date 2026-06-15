@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>马拉换装模拟器 v1.0</title>
+  <style>
+    :root {
+      --paper: #f7ecd8;
+      --ink: #3e3127;
+      --muted: #80644e;
+      --wood: #8e5e3c;
+      --wood-dark: #563925;
+      --gold: #f1c864;
+      --cream: #fff8eb;
+      --red: #bd554b;
+      --shadow: rgba(75, 48, 26, 0.18);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      font-family: "Arial Rounded MT Bold", "Trebuchet MS", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+      background:
+        radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.48) 0 9%, transparent 10%),
+        radial-gradient(circle at 82% 10%, rgba(198, 139, 68, 0.15) 0 11%, transparent 12%),
+        linear-gradient(135deg, #f9eedc 0%, #f2ddb9 100%);
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0.28;
+      background-image:
+        linear-gradient(rgba(94, 60, 34, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(94, 60, 34, 0.06) 1px, transparent 1px);
+      background-size: 26px 26px;
+    }
+
+    .page {
+      position: relative;
+      width: min(1080px, 100%);
+      margin: 0 auto;
+      padding: 32px 18px 26px;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 0;
+      color: #5c3a27;
+      font-size: clamp(2rem, 6vw, 4rem);
+      line-height: 1.08;
+      letter-spacing: 0;
+      text-shadow: 2px 3px 0 rgba(255, 255, 255, 0.72);
+    }
+
+    .subtitle {
+      margin: 10px 0 16px;
+      color: #835f42;
+      font-size: clamp(1rem, 3vw, 1.28rem);
+      font-weight: 800;
+    }
+
+    .course-note {
+      margin: 8px 0 0;
+      color: #9b4f3f;
+      font-size: clamp(0.95rem, 2.6vw, 1.16rem);
+      font-weight: 900;
+    }
+
+    .toast {
+      min-height: 30px;
+      margin: 0 auto 10px;
+      color: #943830;
+      font-weight: 900;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .frame-wrap {
+      position: relative;
+      width: min(420px, 92vw);
+      padding: 14px;
+      border-radius: 32px;
+      background: linear-gradient(145deg, #bd854f, var(--wood-dark));
+      box-shadow: 0 18px 36px var(--shadow);
+    }
+
+    .frame {
+      position: relative;
+      min-height: 520px;
+      overflow: hidden;
+      border: 7px solid #f8d98f;
+      border-radius: 24px;
+      background: #fff0d2;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      isolation: isolate;
+    }
+
+    .scene {
+      position: absolute;
+      inset: 0;
+      transition: background 0.32s ease;
+    }
+
+    .scene.hero {
+      background:
+        radial-gradient(circle at 50% 21%, rgba(255, 252, 213, 0.98) 0 13%, transparent 14%),
+        radial-gradient(circle at 50% 21%, rgba(247, 208, 80, 0.55) 0 28%, transparent 29%),
+        linear-gradient(#d8e9ef 0 55%, #fff3d5 56% 57%, #b98560 58%);
+    }
+
+    .scene.ugly {
+      background:
+        radial-gradient(circle at 32% 37%, rgba(104, 74, 48, 0.17) 0 3%, transparent 4%),
+        radial-gradient(circle at 66% 27%, rgba(104, 74, 48, 0.14) 0 2.7%, transparent 3.5%),
+        linear-gradient(#d5c2a0 0 54%, #79996f 55%);
+    }
+
+    .scene.work {
+      background:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+        linear-gradient(#26313b 0 47%, #364856 48% 57%, #907251 58%);
+      background-size: 36px 36px, auto;
+    }
+
+    .scene.cat {
+      background:
+        radial-gradient(circle at 74% 24%, #f9d772 0 7%, transparent 8%),
+        linear-gradient(#bce3f2 0 52%, #fff1c8 53% 56%, #87bad6 57%);
+    }
+
+    .bathtub {
+      position: absolute;
+      left: 50%;
+      bottom: 112px;
+      z-index: 2;
+      width: 78%;
+      height: 150px;
+      transform: translateX(-50%);
+      border: 6px solid #5b4231;
+      border-radius: 36px 36px 72px 72px;
+      background: #fff9ed;
+      box-shadow: inset 0 -18px 0 rgba(95, 65, 40, 0.12);
+    }
+
+    .water {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      top: 22px;
+      height: 52px;
+      border-radius: 50%;
+      background: #a4c9d6;
+      opacity: 0.96;
+    }
+
+    .mara {
+      position: absolute;
+      left: 50%;
+      bottom: 210px;
+      z-index: 3;
+      width: 210px;
+      height: 220px;
+      transform: translateX(-50%);
+    }
+
+    .hair {
+      position: absolute;
+      left: 52px;
+      top: 2px;
+      z-index: 1;
+      width: 108px;
+      height: 52px;
+      border-radius: 50% 50% 35% 35%;
+      background: #5a3a2d;
+    }
+
+    .head {
+      position: absolute;
+      left: 58px;
+      top: 6px;
+      width: 92px;
+      height: 92px;
+      border: 5px solid #4b3528;
+      border-radius: 50%;
+      background: #f0c9a8;
+    }
+
+    .face {
+      position: absolute;
+      left: 75px;
+      top: 42px;
+      z-index: 2;
+      width: 58px;
+      height: 34px;
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    .body {
+      position: absolute;
+      left: 24px;
+      bottom: 0;
+      width: 160px;
+      height: 120px;
+      border: 5px solid #4b3528;
+      border-radius: 42px 42px 18px 18px;
+      background: #f4d7bd;
+      transform: rotate(-7deg);
+    }
+
+    .arm {
+      position: absolute;
+      right: 2px;
+      bottom: 42px;
+      width: 82px;
+      height: 26px;
+      border: 4px solid #4b3528;
+      border-radius: 20px;
+      background: #efc5a2;
+      transform: rotate(15deg);
+    }
+
+    .prop {
+      position: absolute;
+      right: 4px;
+      bottom: 65px;
+      z-index: 5;
+      font-size: 42px;
+      transform: rotate(12deg);
+    }
+
+    .side-prop {
+      position: absolute;
+      right: 42px;
+      bottom: 258px;
+      z-index: 5;
+      font-size: 42px;
+    }
+
+    .caption {
+      position: relative;
+      z-index: 6;
+      margin: 0;
+      padding: 20px 20px 24px;
+      border-top: 4px dashed rgba(80, 50, 30, 0.28);
+      background: rgba(255, 248, 235, 0.9);
+    }
+
+    .filter-name {
+      margin: 0 0 8px;
+      color: #573827;
+      font-size: 1.45rem;
+    }
+
+    .desc {
+      margin: 0;
+      color: #75523b;
+      font-size: 1.04rem;
+      font-weight: 800;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(135px, 1fr));
+      gap: 12px;
+      width: min(560px, 94vw);
+    }
+
+    button {
+      min-height: 54px;
+      padding: 14px 16px;
+      border: 0;
+      border-radius: 18px;
+      color: #3c2b22;
+      background: var(--cream);
+      box-shadow: 0 7px 0 #ca9d66, 0 14px 20px rgba(90, 60, 30, 0.13);
+      cursor: pointer;
+      font: inherit;
+      font-weight: 900;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-2px);
+      background: #fff1d0;
+    }
+
+    button:active {
+      transform: translateY(5px);
+      box-shadow: 0 2px 0 #ca9d66, 0 8px 14px rgba(90, 60, 30, 0.12);
+    }
+
+    button.active {
+      background: #ffd66d;
+    }
+
+    .counter {
+      margin: 18px 0 8px;
+      color: #69452f;
+      font-weight: 900;
+    }
+
+    .footer {
+      margin-top: 18px;
+      color: #8a6954;
+      font-size: 0.92rem;
+    }
+
+    .david {
+      position: fixed;
+      right: max(16px, calc((100vw - 1080px) / 2 + 18px));
+      bottom: 22px;
+      z-index: 5;
+      width: 92px;
+      height: 116px;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 6px rgba(80, 50, 30, 0.18));
+    }
+
+    .david .bubble {
+      position: absolute;
+      right: 62px;
+      top: 0;
+      width: 84px;
+      padding: 7px 8px;
+      border: 3px solid #5b3927;
+      border-radius: 14px 14px 4px 14px;
+      background: var(--cream);
+      font-size: 0.78rem;
+      font-weight: 900;
+      transform: rotate(-5deg);
+    }
+
+    .david .head-mini {
+      position: absolute;
+      right: 18px;
+      top: 26px;
+      width: 48px;
+      height: 48px;
+      border: 4px solid #5b3927;
+      border-radius: 50%;
+      background: #f0c9a8;
+    }
+
+    .david .hair-mini {
+      position: absolute;
+      right: 12px;
+      top: 18px;
+      width: 58px;
+      height: 26px;
+      border-radius: 50%;
+      background: #5b3927;
+    }
+
+    .david .body-mini {
+      position: absolute;
+      right: 18px;
+      bottom: 8px;
+      width: 52px;
+      height: 50px;
+      border: 4px solid #5b3927;
+      border-radius: 16px 16px 8px 8px;
+      background: #d9e8ef;
+    }
+
+    .david .brush {
+      position: absolute;
+      right: 65px;
+      bottom: 28px;
+      width: 46px;
+      height: 7px;
+      border-radius: 8px;
+      background: #5b3927;
+      transform: rotate(-35deg);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(46, 34, 24, 0.5);
+    }
+
+    .modal-backdrop.show {
+      display: grid;
+    }
+
+    .modal {
+      width: min(430px, 92vw);
+      padding: 28px 24px 24px;
+      border: 6px solid #5b3927;
+      border-radius: 24px;
+      background: var(--cream);
+      box-shadow: 0 22px 50px rgba(25, 15, 10, 0.25);
+      text-align: center;
+      animation: pop 0.22s ease-out;
+    }
+
+    .modal h2 {
+      margin: 0 0 12px;
+      color: #8a352f;
+      font-size: 1.6rem;
+    }
+
+    .modal p {
+      margin: 0 0 20px;
+      color: #5f4433;
+      font-weight: 800;
+      line-height: 1.75;
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: scale(0.92);
+      }
+
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .ugly .head {
+      background:
+        radial-gradient(circle at 22px 24px, #8a5b48 0 4px, transparent 5px),
+        radial-gradient(circle at 60px 50px, #8a5b48 0 3px, transparent 4px),
+        #d1a384;
+    }
+
+    .ugly .water {
+      background: #8fb36e;
+    }
+
+    .work .head {
+      background: #e9b58e;
+    }
+
+    .work .water {
+      background: #576b73;
+    }
+
+    .cat .head {
+      border-radius: 45% 45% 50% 50%;
+      background: #f2b55e;
+    }
+
+    .cat .head::before,
+    .cat .head::after {
+      content: "";
+      position: absolute;
+      top: -18px;
+      width: 28px;
+      height: 28px;
+      border-top: 5px solid #4b3528;
+      border-left: 5px solid #4b3528;
+      background: #f2b55e;
+      transform: rotate(45deg);
+    }
+
+    .cat .head::before {
+      left: 8px;
+    }
+
+    .cat .head::after {
+      right: 8px;
+    }
+
+    .cat .hair {
+      display: none;
+    }
+
+    .cat .body {
+      background: #f4bd67;
+    }
+
+    @media (min-width: 850px) {
+      .main {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+        width: min(320px, 90vw);
+      }
+    }
+
+    @media (max-width: 560px) {
+      .page {
+        padding-top: 24px;
+      }
+
+      .frame {
+        min-height: 455px;
+      }
+
+      .mara {
+        bottom: 176px;
+        transform: translateX(-50%) scale(0.86);
+      }
+
+      .bathtub {
+        bottom: 92px;
+        height: 132px;
+      }
+
+      .side-prop {
+        right: 28px;
+        bottom: 220px;
+      }
+
+      .controls {
+        grid-template-columns: 1fr;
+      }
+
+      .david {
+        position: absolute;
+        top: 112px;
+        right: 10px;
+        bottom: auto;
+        transform: scale(0.72);
+        transform-origin: top right;
+      }
+
+      .david .bubble {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>马拉换装模拟器 v1.0</h1>
+    <p class="course-note">《美术与人文》结课网页小设计</p>
+    <p class="subtitle">你刚刚又当了一回大卫。</p>
+    <div id="toast" class="toast">你刚刚又当了一回大卫。</div>
+
+    <section class="main" aria-label="马拉换装模拟器">
+      <div class="frame-wrap">
+        <div id="frame" class="frame hero">
+          <div id="scene" class="scene hero"></div>
+
+          <div class="mara" aria-hidden="true">
+            <div class="hair"></div>
+            <div class="head"></div>
+            <div id="face" class="face">˘_˘</div>
+            <div class="body"></div>
+            <div class="arm"></div>
+            <div id="prop" class="prop">🪶</div>
+          </div>
+
+          <div class="bathtub">
+            <div class="water"></div>
+          </div>
+
+          <div id="sideProp" class="side-prop">✨</div>
+
+          <div class="caption">
+            <h2 id="filterName" class="filter-name">英雄滤镜</h2>
+            <p id="desc" class="desc">理想中的殉道者。</p>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="controls">
+          <button class="active" data-filter="hero">英雄滤镜</button>
+          <button data-filter="ugly">丑萌滤镜</button>
+          <button data-filter="work">社畜加班版</button>
+          <button data-filter="cat">猫meme版</button>
+        </div>
+
+        <p id="counter" class="counter">滤镜切换次数：0 / 10</p>
+      </div>
+    </section>
+
+    <div class="david" aria-hidden="true">
+      <div class="bubble">我只是修亿下</div>
+      <div class="hair-mini"></div>
+      <div class="head-mini"></div>
+      <div class="body-mini"></div>
+      <div class="brush"></div>
+    </div>
+
+    <p class="footer">好玩吧？我吹的。—— 数媒人的快乐毕设</p>
+  </main>
+
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">你发现了隐藏结局</h2>
+      <p>别问了，你心里早就有答案——就是那个被你最常用的滤镜修过的样子。</p>
+      <button id="restartBtn">再来一局</button>
+    </div>
+  </div>
+
+  <script>
+    const filters = {
+      hero: {
+        name: "英雄滤镜",
+        desc: "理想中的殉道者。",
+        face: "˘_˘",
+        prop: "🪶",
+        side: "✨"
+      },
+      ugly: {
+        name: "丑萌滤镜",
+        desc: "没有美颜的第108天，想他。",
+        face: "ಥ_ಥ",
+        prop: "📝",
+        side: "🟢"
+      },
+      work: {
+        name: "社畜加班版",
+        desc: "需求又改了。",
+        face: "=_=",
+        prop: "💻",
+        side: "🥤"
+      },
+      cat: {
+        name: "猫meme版",
+        desc: "rip但好好笑。",
+        face: "ΦωΦ",
+        prop: "🐟",
+        side: "🧸"
+      }
+    };
+
+    const frame = document.getElementById("frame");
+    const scene = document.getElementById("scene");
+    const filterName = document.getElementById("filterName");
+    const desc = document.getElementById("desc");
+    const face = document.getElementById("face");
+    const prop = document.getElementById("prop");
+    const sideProp = document.getElementById("sideProp");
+    const toast = document.getElementById("toast");
+    const counter = document.getElementById("counter");
+    const modalBackdrop = document.getElementById("modalBackdrop");
+    const restartBtn = document.getElementById("restartBtn");
+    const buttons = document.querySelectorAll("[data-filter]");
+
+    let count = 0;
+    let toastTimer = null;
+
+    function applyFilter(type, shouldCount = true) {
+      if (shouldCount && modalBackdrop.classList.contains("show")) {
+        return;
+      }
+
+      const data = filters[type];
+
+      frame.className = `frame ${type}`;
+      scene.className = `scene ${type}`;
+      filterName.textContent = data.name;
+      desc.textContent = data.desc;
+      face.textContent = data.face;
+      prop.textContent = data.prop;
+      sideProp.textContent = data.side;
+
+      buttons.forEach((button) => {
+        button.classList.toggle("active", button.dataset.filter === type);
+      });
+
+      if (shouldCount) {
+        count = Math.min(count + 1, 10);
+        updateCounter();
+        showToast();
+
+        if (count >= 10) {
+          modalBackdrop.classList.add("show");
+        }
+      }
+    }
+
+    function updateCounter() {
+      counter.textContent = `滤镜切换次数：${count} / 10`;
+    }
+
+    function showToast() {
+      clearTimeout(toastTimer);
+      toast.classList.add("show");
+
+      toastTimer = setTimeout(() => {
+        toast.classList.remove("show");
+      }, 1500);
+    }
+
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        applyFilter(button.dataset.filter);
+      });
+    });
+
+    restartBtn.addEventListener("click", () => {
+      count = 0;
+      updateCounter();
+      modalBackdrop.classList.remove("show");
+      applyFilter("hero", false);
+    });
+
+  </script>
+</body>
+</html>
